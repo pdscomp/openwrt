@@ -31,6 +31,8 @@
 
 	keys {
 		compatible = "gpio-keys";
+		pinctrl-0 = <&button_pins>;
+		pinctrl-names = "default";
 
 		reset {
 			label = "reset";
@@ -89,6 +91,13 @@
 };
 
 &tlmm {
+	button_pins: button-pins {
+		pins = "gpio54", "gpio57";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-pull-up;
+	};
+
 	mdio_pins: mdio-pins {
 		mdc {
 			pins = "gpio68";
