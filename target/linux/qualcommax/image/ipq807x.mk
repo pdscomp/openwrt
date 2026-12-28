@@ -363,7 +363,10 @@ TARGET_DEVICES += netgear_rbs850
 define Device/netgear_sxk80
 	$(call Device/FitImage)
 	$(call Device/UbiFit)
-	DEVICE_PACKAGES += ipq-wifi-netgear_sxk80
+	DEVICE_PACKAGES += ipq-wifi-netgear_sxk80 \
+		-wpad-basic-mbedtls wpad-mesh-mbedtls \
+		kmod-batman-adv batctl-default usteer \
+		luci-proto-batman-adv luci-app-usteer
 	DEVICE_VENDOR := Netgear
 	BLOCKSIZE := 128k
 	PAGESIZE := 2048
