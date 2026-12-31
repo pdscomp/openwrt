@@ -42,7 +42,7 @@
 
 		wps {
 			label = "wps";
-			gpios = <&tlmm 57 GPIO_ACTIVE_LOW>;
+			gpios = <&tlmm 34 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_WPS_BUTTON>;
 		};
 	};
@@ -92,7 +92,7 @@
 
 &tlmm {
 	button_pins: button-pins {
-		pins = "gpio54", "gpio57";
+		pins = "gpio34", "gpio54";
 		function = "gpio";
 		drive-strength = <8>;
 		bias-pull-up;
