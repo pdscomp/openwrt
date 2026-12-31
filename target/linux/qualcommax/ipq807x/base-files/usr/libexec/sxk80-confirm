@@ -1,0 +1,66 @@
+#!/bin/sh
+# After an upgrade: make this system the default once it works. If it doesn't,
+# change nothing, and the next start is the stock firmware.
+
+FIRST=180	# seconds after the start: Wi-Fi needs a while to load, and to crash
+LAST=900	# a radio can wait ten minutes for radar before it is up
+
+log() { logger -s -t sxk80-confirm "$*"; }
+
+# Print the first thing that is wrong, if any
+problem() {
+	[ ! -e /tmp/failsafe ] || { echo "failsafe mode"; return; }
+
+	awk '$2 == "/overlay" && $3 == "ubifs" && $4 ~ /^rw(,|$)/ { ok = 1 } END { exit !ok }' \
+		/proc/mounts || { echo "settings are not stored on flash"; return; }
+
+	local log
+	log="$(dmesg)" && [ -n "$log" ] || { echo "kernel log not readable"; return; }
+	echo "$log" | grep -qiE '\boops\b|\bBUG:|kernel panic|internal error:|unable to handle kernel|firmware crashed|rcu.*stall' &&
+		{ echo "the kernel or the Wi-Fi firmware crashed"; return; }
+
+	set -- /sys/class/ieee80211/phy*
+	[ $# = 3 ] || { echo "not all three radios are there"; return; }
+
+	ubus -S call network.interface dump | ucode -l fs -e '
+		let l = json(fs.stdin.read("all")).interface;
+		exit(length(filter(l, (i) => i.up && i.interface != "loopback")) ? 0 : 1);
+	' 2>/dev/null || { echo "no network interface is up"; return; }
+
+	ubus -S call network.wireless status | ucode -l fs -e '
+		for (let name, r in json(fs.stdin.read("all")))
+			if (!r.disabled && length(r.interfaces) && !r.up)
+				exit(1);
+	' 2>/dev/null || { echo "a configured radio is not up"; return; }
+
+	if /etc/init.d/dropbear enabled 2>/dev/null; then
+		pgrep dropbear >/dev/null ||
+			{ echo "the SSH server is not running"; return; }
+	fi
+}
+
+pending() { [ "$(fw_printenv -n openwrt_ok 2>/dev/null)" = pending ]; }
+
+while :; do
+	read -r up _ < /proc/uptime
+	up="${up%%.*}"
+
+	if [ "$up" -ge "$FIRST" ]; then
+		why="$(problem)"
+		if [ -z "$why" ]; then
+			pending || exit 0	# decided by somebody else meanwhile
+			if printf 'try_openwrt 0\nopenwrt_ok 1\n' | fw_setenv -s - &&
+			   [ "$(fw_printenv -n openwrt_ok)" = 1 ]; then
+				log "the upgraded system works and is the default now"
+				exit 0
+			fi
+			why="the boot settings could not be written"
+		fi
+		if [ "$up" -ge "$LAST" ]; then
+			log "NOT made the default: $why. The next start is the stock firmware"
+			exit 1
+		fi
+	fi
+
+	sleep 10
+done

@@ -1,0 +1,18 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+USE_PROCD=1
+
+start_service() {
+	case "$(board_name)" in
+	netgear,sxr80|\
+	netgear,sxs80) ;;
+	*) return 0 ;;
+	esac
+
+	[ "$(fw_printenv -n openwrt_ok 2>/dev/null)" = pending ] || return 0
+
+	procd_open_instance
+	procd_set_param command /usr/libexec/sxk80-confirm
+	procd_close_instance
+}

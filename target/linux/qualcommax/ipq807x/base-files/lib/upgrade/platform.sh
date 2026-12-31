@@ -185,14 +185,21 @@ platform_do_upgrade() {
 	netgear,rbr850|\
 	netgear,rbs750|\
 	netgear,rbs850|\
-	netgear,sxr80|\
-	netgear,sxs80|\
 	netgear,wax218|\
 	netgear,wax620|\
 	netgear,wax630|\
 	zyxel,nwa110ax|\
 	zyxel,nwa210ax)
 		nand_do_upgrade "$1"
+		;;
+	netgear,sxr80|\
+	netgear,sxs80)
+		if sxk80_arm_upgrade; then
+			nand_do_upgrade "$1"
+		else
+			echo "The boot settings could not be written, so nothing is installed"
+			nand_do_upgrade_failed
+		fi
 		;;
 	asus,rt-ax89x-b1|\
 	asus,rt-ax89x-b2)
